@@ -73,12 +73,14 @@
         "data": {
           "debounce_seconds": "Forsinkelse (sekunder)",
           "fallback_lookup_seconds": "Maks ventetid (sekunder)",
-          "vehicle_update_hours": "Oppdateringsintervall for kjøretøy (timer)"
+          "vehicle_update_hours": "Oppdateringsintervall for kjøretøy (timer)",
+          "lookup_device": "Manuelt oppslag"
         },
         "data_description": {
           "debounce_seconds": "Sekunder å vente etter siste endring i tekstfeltet før oppslag. Sett til 0 for å slå opp straks ved hver endring.",
           "fallback_lookup_seconds": "Maks antall sekunder etter første endring før oppslag tvinges, selv om teksten fortsatt endres. Sett til 0 for å slå av.",
-          "vehicle_update_hours": "Hvor ofte hvert kjøretøy som er lagt til slås opp på nytt (1–168 timer)."
+          "vehicle_update_hours": "Hvor ofte hvert kjøretøy som er lagt til slås opp på nytt (1–168 timer).",
+          "lookup_device": "Vis enheten med tekstfelt for registreringsnummer, Lookup Now-knapp og sensorer for enkeltoppslag. Som standard vises den bare så lenge ingen kjøretøy er lagt til."
         }
       }
     }
@@ -92,6 +94,9 @@
     },
     "not_loaded": {
       "message": "Vegvesen Vehicle Lookup er ikke satt opp eller ikke lastet."
+    },
+    "lookup_disabled": {
+      "message": "Manuelt oppslag er slått av. Slå det på i innstillingene for integrasjonen, eller bruk sensorene til et kjøretøy som er lagt til."
     }
   },
   "services": {

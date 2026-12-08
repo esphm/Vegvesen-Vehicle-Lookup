@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
@@ -30,6 +31,7 @@ from .const import (
     SUBENTRY_TYPE_VEHICLE,
 )
 from .coordinator import VegvesenCoordinator
+from .entity import lookup_device_enabled
 
 if TYPE_CHECKING:
     from .text import VegvesenRegnrText
@@ -75,6 +77,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 translation_key="not_loaded",
             )
 
+        if not lookup_device_enabled(entries[0]):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="lookup_disabled",
+            )
+
         runtime = entries[0].runtime_data
         coordinator = runtime.coordinator
         text_entity = runtime.text_entity
@@ -113,6 +121,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: VegvesenConfigEntry) -> 
     api = VegvesenApi(async_get_clientsession(hass), entry.data[CONF_API_KEY])
     coordinator = VegvesenCoordinator(hass, api, entry)
     entry.runtime_data = VegvesenRuntimeData(coordinator=coordinator, api=api)
+
+    if not lookup_device_enabled(entry):
+        # Remove the manual lookup device and its entities when it is turned off
+        dev_reg = dr.async_get(hass)
+        for device in dr.async_entries_for_config_entry(dev_reg, entry.entry_id):
+            if (DOMAIN, entry.entry_id) in device.identifiers:
+                dev_reg.async_remove_device(device.id)
 
     # One polling coordinator per vehicle subentry
     interval = timedelta(

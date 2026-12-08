@@ -24,6 +24,7 @@ from .coordinator import VegvesenCoordinator
 from .entity import (
     build_device_info,
     build_vehicle_device_info,
+    lookup_device_enabled,
     vehicle_unique_prefix,
 )
 
@@ -36,8 +37,9 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up sensor entities."""
-    # The entry's own ad-hoc lookup device (text entity + button + action)
-    async_add_entities(_build_sensors(entry.runtime_data.coordinator, entry))
+    # The entry's own manual lookup device (text entity + button + action)
+    if lookup_device_enabled(entry):
+        async_add_entities(_build_sensors(entry.runtime_data.coordinator, entry))
 
     # One device with the same sensors per vehicle subentry
     for subentry_id, coordinator in entry.runtime_data.vehicles.items():

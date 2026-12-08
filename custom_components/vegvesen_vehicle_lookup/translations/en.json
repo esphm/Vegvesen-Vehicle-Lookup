@@ -73,12 +73,14 @@
         "data": {
           "debounce_seconds": "Debounce delay (seconds)",
           "fallback_lookup_seconds": "Fallback lookup timeout (seconds)",
-          "vehicle_update_hours": "Vehicle update interval (hours)"
+          "vehicle_update_hours": "Vehicle update interval (hours)",
+          "lookup_device": "Manual lookup device"
         },
         "data_description": {
           "debounce_seconds": "Seconds to wait after the last text change before performing a lookup. Set to 0 to look up immediately on every change.",
           "fallback_lookup_seconds": "Maximum seconds to wait after the first text change before forcing a lookup, even if the user keeps editing. Acts as a safety net. Set to 0 to disable.",
-          "vehicle_update_hours": "How often each added vehicle is looked up again (1–168 hours)."
+          "vehicle_update_hours": "How often each added vehicle is looked up again (1–168 hours).",
+          "lookup_device": "Show the device with the registration-number text field, Lookup Now button and sensors for one-off lookups. By default it is shown only while no vehicles are added."
         }
       }
     }
@@ -92,6 +94,9 @@
     },
     "not_loaded": {
       "message": "Vegvesen Vehicle Lookup is not set up or not loaded."
+    },
+    "lookup_disabled": {
+      "message": "The manual lookup device is turned off. Turn it on in the integration options, or use the sensors of an added vehicle."
     }
   },
   "services": {

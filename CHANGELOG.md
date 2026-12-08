@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.3.1] - 2026-12-08
+
+### Added
+
+- Option `lookup_device` (Manual lookup device). Without the option the manual
+  lookup device (text entity, button and its sensors) is shown only while no
+  vehicles are added; it is removed when the first vehicle is added. While it is
+  off, the `lookup` action raises a translated error.
+
+### Changed
+
+- Vehicle devices no longer point to the lookup device (`via_device`).
+
 ## [1.3.0] - 2026-12-08
 
 ### Added
@@ -89,6 +102,7 @@ All notable changes to this project are documented in this file.
 
 - Initial release.
 
+[1.3.1]: https://github.com/esphm/Vegvesen-Vehicle-Lookup/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/esphm/Vegvesen-Vehicle-Lookup/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/esphm/Vegvesen-Vehicle-Lookup/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/esphm/Vegvesen-Vehicle-Lookup/compare/v1.0.1...v1.1.0

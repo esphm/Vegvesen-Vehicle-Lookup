@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -15,9 +16,11 @@ from custom_components.vegvesen_vehicle_lookup.api import (
 )
 from custom_components.vegvesen_vehicle_lookup.const import (
     CONF_API_KEY,
+    CONF_LOOKUP_DEVICE,
     CONF_NAME,
     CONF_REGNR,
     DOMAIN,
+    SERVICE_LOOKUP,
     SUBENTRY_TYPE_VEHICLE,
 )
 
@@ -70,8 +73,6 @@ async def test_each_vehicle_gets_its_own_device(hass, entry) -> None:
     assert hass.states.get("sensor.bil_registration_number").state == "EN 44897"
     assert hass.states.get("sensor.sx_14079_registration_number").state == "SX 14079"
     assert hass.states.get("sensor.bil_next_inspection_date").state == "2028-05-13"
-    # The original ad-hoc lookup device is still there
-    assert hass.states.get("text.vegvesen_vehicle_lookup_vehicle_registration_number")
 
     dev_reg = dr.async_get(hass)
     ent_reg = er.async_get(hass)
@@ -182,3 +183,40 @@ async def test_remove_vehicle(hass, entry) -> None:
 
     assert er.async_get(hass).async_get("sensor.bil_registration_number") is None
     assert hass.states.get("sensor.sx_14079_registration_number").state == "SX 14079"
+
+
+async def test_lookup_device_hidden_when_vehicles_exist(hass, entry) -> None:
+    """With vehicles and no explicit option, the manual lookup device is removed."""
+    dev_reg = dr.async_get(hass)
+    # A lookup device left over from before vehicles were added
+    dev_reg.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)}
+    )
+    with patch(API, new=AsyncMock(side_effect=_lookup)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert not [
+        d
+        for d in dr.async_entries_for_config_entry(dev_reg, entry.entry_id)
+        if (DOMAIN, entry.entry_id) in d.identifiers
+    ]
+    assert not hass.states.async_entity_ids("text")
+    assert hass.states.get("sensor.bil_registration_number").state == "EN 44897"
+
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(
+            DOMAIN, SERVICE_LOOKUP, {"regnr": "AB12345"}, blocking=True
+        )
+    assert err.value.translation_key == "lookup_disabled"
+
+
+async def test_lookup_device_option_keeps_it(hass, entry) -> None:
+    """The option turns the manual lookup device on next to the vehicles."""
+    hass.config_entries.async_update_entry(entry, options={CONF_LOOKUP_DEVICE: True})
+    with patch(API, new=AsyncMock(side_effect=_lookup)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert hass.states.get("text.vegvesen_vehicle_lookup_vehicle_registration_number")
+    assert hass.states.get("sensor.bil_registration_number")

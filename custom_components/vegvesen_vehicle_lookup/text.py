@@ -19,7 +19,7 @@ from .const import (
     DEFAULT_FALLBACK_LOOKUP_SECONDS,
     REGNR_PATTERN,
 )
-from .entity import build_device_info
+from .entity import build_device_info, lookup_device_enabled
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,6 +30,8 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the text entity."""
+    if not lookup_device_enabled(entry):
+        return
     entity = VegvesenRegnrText(entry)
     # Register the text entity so the action handler and button can reach it
     entry.runtime_data.text_entity = entity

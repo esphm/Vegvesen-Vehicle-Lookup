@@ -24,6 +24,7 @@ from .const import (
     CONF_API_KEY,
     CONF_DEBOUNCE_SECONDS,
     CONF_FALLBACK_LOOKUP_SECONDS,
+    CONF_LOOKUP_DEVICE,
     CONF_NAME,
     CONF_REGNR,
     CONF_VEHICLE_UPDATE_HOURS,
@@ -35,6 +36,7 @@ from .const import (
     SUBENTRY_TYPE_VEHICLE,
     format_regnr,
 )
+from .entity import lookup_device_enabled
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -185,6 +187,10 @@ class VegvesenOptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_VEHICLE_UPDATE_HOURS, DEFAULT_VEHICLE_UPDATE_HOURS
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=1, max=168)),
+                vol.Optional(
+                    CONF_LOOKUP_DEVICE,
+                    default=lookup_device_enabled(self.config_entry),
+                ): bool,
             }
         )
 

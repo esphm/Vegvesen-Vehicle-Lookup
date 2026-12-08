@@ -16,6 +16,7 @@ from .coordinator import VegvesenCoordinator
 from .entity import (
     build_device_info,
     build_vehicle_device_info,
+    lookup_device_enabled,
     vehicle_unique_prefix,
 )
 
@@ -28,7 +29,8 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the button entities."""
-    async_add_entities([VegvesenLookupButton(entry)])
+    if lookup_device_enabled(entry):
+        async_add_entities([VegvesenLookupButton(entry)])
 
     for subentry_id, coordinator in entry.runtime_data.vehicles.items():
         async_add_entities(

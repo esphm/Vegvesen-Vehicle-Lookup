@@ -37,6 +37,9 @@ DEFAULT_VEHICLE_UPDATE_HOURS = 24
 CONF_DEBOUNCE_SECONDS = "debounce_seconds"
 CONF_FALLBACK_LOOKUP_SECONDS = "fallback_lookup_seconds"
 CONF_VEHICLE_UPDATE_HOURS = "vehicle_update_hours"
+# Show the manual lookup device (text entity, button, sensors). Unset = shown
+# only while no vehicles are added.
+CONF_LOOKUP_DEVICE = "lookup_device"
 
 # Platforms
 PLATFORMS: list[str] = ["text", "button", "sensor"]

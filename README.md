@@ -83,6 +83,8 @@ Copy `custom_components/vegvesen_vehicle_lookup/` to your HA `config/custom_comp
    - `debounce_seconds` (default `15`) — delay before lookup after text change
    - `fallback_lookup_seconds` (default `60`) — max wait during rapid edits
    - `vehicle_update_hours` (default `24`) — how often tracked vehicles are looked up again
+   - `lookup_device` — show the manual lookup device (text entity, button and sensors below).
+     By default it is shown only while no vehicles are added.
 
 ### Track your own vehicles
 
@@ -92,8 +94,8 @@ an eye on. Enter the registration number and an optional name (for example
 **Lookup Now** button, and is looked up again automatically every
 `vehicle_update_hours`. Use them in automations and dashboards, for example
 `sensor.car_next_inspection_date` for the EU inspection deadline. Delete the
-vehicle from the integration page to remove its device. The registration-number
-text entity and the action below keep working for one-off lookups.
+vehicle from the integration page to remove its device. Once a vehicle is added,
+the manual lookup device below is removed unless you turn on `lookup_device`.
 
 ---
 
