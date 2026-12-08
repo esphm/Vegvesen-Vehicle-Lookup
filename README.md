@@ -14,7 +14,8 @@ Enter a registration number → get 106 vehicle attributes as sensor entities.
 
 - **106 vehicle attributes** — make, model, fuel type, engine specs, weights, dimensions, CO₂/WLTP/NEDC emissions, noise levels, inspection dates, and more
 - **24 sensors enabled by default** — enable any of the remaining 82 from the HA entity UI
-- **On-demand only** — no polling; lookups trigger on text input change, button press, action call, or HA restart
+- **Track several vehicles** — add each vehicle as its own device that refreshes automatically (default every 24 hours)
+- **On-demand lookups** — the registration-number text entity looks up on text change, button press, action call, or HA restart
 - **Smart debounce** — configurable delay with fallback timeout for rapid edits
 - **Diagnostic sensors** — lookup status, timestamp, and raw JSON response
 
@@ -81,6 +82,18 @@ Copy `custom_components/vegvesen_vehicle_lookup/` to your HA `config/custom_comp
 3. Optionally configure debounce timing under **Configure**:
    - `debounce_seconds` (default `15`) — delay before lookup after text change
    - `fallback_lookup_seconds` (default `60`) — max wait during rapid edits
+   - `vehicle_update_hours` (default `24`) — how often tracked vehicles are looked up again
+
+### Track your own vehicles
+
+Open the integration and select **Add vehicle** for each vehicle you want to keep
+an eye on. Enter the registration number and an optional name (for example
+"Car"). Each vehicle gets its own device with the same sensors as below, plus a
+**Lookup Now** button, and is looked up again automatically every
+`vehicle_update_hours`. Use them in automations and dashboards, for example
+`sensor.car_next_inspection_date` for the EU inspection deadline. Delete the
+vehicle from the integration page to remove its device. The registration-number
+text entity and the action below keep working for one-off lookups.
 
 ---
 
@@ -126,6 +139,9 @@ actions:
 | Last Lookup Status | `sensor` | 🔧 Diagnostic — success / not_found / error |
 | Last Updated | `sensor` | 🔧 Diagnostic — timestamp of last lookup |
 | Raw Response | `sensor` | 🔧 Diagnostic — raw JSON (disabled by default, not stored in history) |
+
+Each tracked vehicle has the same sensors and a **Lookup Now** button on its own
+device (no text entity).
 
 ---
 

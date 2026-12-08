@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.3.0] - 2026-12-08
+
+### Added
+
+- Track several vehicles: **Add vehicle** on the integration page adds a vehicle
+  as a config subentry under the API-key entry. Each vehicle gets its own device
+  with all attribute and diagnostic sensors plus a **Lookup Now** button, and is
+  looked up again every `vehicle_update_hours` (new option, default 24). The plate
+  is validated against the API when the vehicle is added. A vehicle whose lookup
+  fails stays unavailable without blocking the others.
+- The existing text entity, button and `lookup` action are unchanged, and the
+  entities of existing installations keep their unique IDs.
+
+### Changed
+
+- Minimum supported Home Assistant version is now 2025.4.0 (config subentries).
+
 ## [1.2.0] - 2026-11-06
 
 ### Changed
@@ -72,6 +89,7 @@ All notable changes to this project are documented in this file.
 
 - Initial release.
 
+[1.3.0]: https://github.com/esphm/Vegvesen-Vehicle-Lookup/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/esphm/Vegvesen-Vehicle-Lookup/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/esphm/Vegvesen-Vehicle-Lookup/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/esphm/Vegvesen-Vehicle-Lookup/releases/tag/v1.0.1

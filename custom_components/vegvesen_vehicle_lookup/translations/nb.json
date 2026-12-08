@@ -33,6 +33,38 @@
       "single_instance_allowed": "Bare én forekomst av Vegvesen Vehicle Lookup kan konfigureres."
     }
   },
+  "config_subentries": {
+    "vehicle": {
+      "initiate_flow": {
+        "user": "Legg til kjøretøy"
+      },
+      "entry_type": "Kjøretøy",
+      "step": {
+        "user": {
+          "title": "Legg til kjøretøy",
+          "description": "Kjøretøyet får sin egen enhet med alle sensorene og slås opp på nytt automatisk (hver 24. time som standard; endres i innstillingene for integrasjonen).",
+          "data": {
+            "regnr": "Registreringsnummer",
+            "name": "Navn"
+          },
+          "data_description": {
+            "regnr": "Norsk registreringsnummer, 2 bokstaver + 5 sifre (for eksempel AB12345).",
+            "name": "Valgfritt, for eksempel «Bil». Brukes som navn på enheten; ellers brukes registreringsnummeret."
+          }
+        }
+      },
+      "error": {
+        "invalid_regnr": "Bruk 2 bokstaver og 5 sifre, for eksempel AB12345.",
+        "not_found": "Statens vegvesen har ikke noe kjøretøy med dette registreringsnummeret.",
+        "invalid_auth": "API-nøkkelen ble avvist.",
+        "cannot_connect": "Kunne ikke koble til Vegvesen-API-et. Prøv igjen senere.",
+        "unknown": "Det oppstod en uventet feil. Se Home Assistant-loggen for detaljer."
+      },
+      "abort": {
+        "already_configured": "Dette kjøretøyet er allerede lagt til."
+      }
+    }
+  },
   "options": {
     "step": {
       "init": {
@@ -40,11 +72,13 @@
         "description": "Juster forsinkelsen før oppslag.",
         "data": {
           "debounce_seconds": "Forsinkelse (sekunder)",
-          "fallback_lookup_seconds": "Maks ventetid (sekunder)"
+          "fallback_lookup_seconds": "Maks ventetid (sekunder)",
+          "vehicle_update_hours": "Oppdateringsintervall for kjøretøy (timer)"
         },
         "data_description": {
           "debounce_seconds": "Sekunder å vente etter siste endring i tekstfeltet før oppslag. Sett til 0 for å slå opp straks ved hver endring.",
-          "fallback_lookup_seconds": "Maks antall sekunder etter første endring før oppslag tvinges, selv om teksten fortsatt endres. Sett til 0 for å slå av."
+          "fallback_lookup_seconds": "Maks antall sekunder etter første endring før oppslag tvinges, selv om teksten fortsatt endres. Sett til 0 for å slå av.",
+          "vehicle_update_hours": "Hvor ofte hvert kjøretøy som er lagt til slås opp på nytt (1–168 timer)."
         }
       }
     }

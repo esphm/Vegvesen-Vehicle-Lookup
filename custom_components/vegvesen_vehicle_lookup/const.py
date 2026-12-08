@@ -8,6 +8,11 @@ DOMAIN = "vegvesen_vehicle_lookup"
 
 # Configuration
 CONF_API_KEY = "api_key"
+CONF_REGNR = "regnr"
+CONF_NAME = "name"
+
+# Config subentries: one per tracked vehicle
+SUBENTRY_TYPE_VEHICLE = "vehicle"
 
 # API
 API_BASE_URL = (
@@ -26,10 +31,12 @@ REGNR_PATTERN = r"^[A-Za-z]{2}\d{5}$"
 # Defaults
 DEFAULT_DEBOUNCE_SECONDS = 15
 DEFAULT_FALLBACK_LOOKUP_SECONDS = 60
+DEFAULT_VEHICLE_UPDATE_HOURS = 24
 
 # Options keys
 CONF_DEBOUNCE_SECONDS = "debounce_seconds"
 CONF_FALLBACK_LOOKUP_SECONDS = "fallback_lookup_seconds"
+CONF_VEHICLE_UPDATE_HOURS = "vehicle_update_hours"
 
 # Platforms
 PLATFORMS: list[str] = ["text", "button", "sensor"]
@@ -37,6 +44,11 @@ PLATFORMS: list[str] = ["text", "button", "sensor"]
 # Service
 SERVICE_LOOKUP = "lookup"
 ATTR_REGNR = "regnr"
+
+
+def format_regnr(regnr: str) -> str:
+    """Format a normalized plate the way Vegvesen prints it (AB12345 -> AB 12345)."""
+    return f"{regnr[:2]} {regnr[2:]}" if len(regnr) > 2 else regnr
 
 
 def safe_get(data: dict | list | None, *path, default=None):
