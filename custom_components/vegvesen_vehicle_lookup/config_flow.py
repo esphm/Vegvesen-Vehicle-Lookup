@@ -4,22 +4,39 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
+from typing import Any
 
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import VegvesenApi, VegvesenAuthError, VegvesenConnectionError
+from .api import (
+    VegvesenApi,
+    VegvesenApiError,
+    VegvesenAuthError,
+    VegvesenConnectionError,
+    VegvesenNotFoundError,
+)
 from .const import (
     API_KEY_URL,
     CONF_API_KEY,
     CONF_DEBOUNCE_SECONDS,
     CONF_FALLBACK_LOOKUP_SECONDS,
+    CONF_LOOKUP_DEVICE,
+    CONF_NAME,
+    CONF_REGNR,
+    CONF_VEHICLE_UPDATE_HOURS,
     DEFAULT_DEBOUNCE_SECONDS,
     DEFAULT_FALLBACK_LOOKUP_SECONDS,
+    DEFAULT_VEHICLE_UPDATE_HOURS,
     DOMAIN,
+    REGNR_PATTERN,
+    SUBENTRY_TYPE_VEHICLE,
+    format_regnr,
 )
+from .entity import lookup_device_enabled
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -120,6 +137,14 @@ class VegvesenConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={"api_key_url": API_KEY_URL},
         )
 
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: config_entries.ConfigEntry
+    ) -> dict[str, type[config_entries.ConfigSubentryFlow]]:
+        """Vehicles are added as subentries under the API-key entry."""
+        return {SUBENTRY_TYPE_VEHICLE: VehicleSubentryFlowHandler}
+
     @staticmethod
     @callback
     def async_get_options_flow(
@@ -156,7 +181,75 @@ class VegvesenOptionsFlowHandler(config_entries.OptionsFlow):
                         DEFAULT_FALLBACK_LOOKUP_SECONDS,
                     ),
                 ): vol.All(vol.Coerce(int), vol.Range(min=0, max=600)),
+                vol.Optional(
+                    CONF_VEHICLE_UPDATE_HOURS,
+                    default=current.get(
+                        CONF_VEHICLE_UPDATE_HOURS, DEFAULT_VEHICLE_UPDATE_HOURS
+                    ),
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=168)),
+                vol.Optional(
+                    CONF_LOOKUP_DEVICE,
+                    default=lookup_device_enabled(self.config_entry),
+                ): bool,
             }
         )
 
         return self.async_show_form(step_id="init", data_schema=schema)
+
+
+VEHICLE_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_REGNR): str,
+        vol.Optional(CONF_NAME): str,
+    }
+)
+
+
+class VehicleSubentryFlowHandler(config_entries.ConfigSubentryFlow):
+    """Add a vehicle that is looked up on a schedule."""
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.SubentryFlowResult:
+        """Ask for the registration number and an optional name."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            regnr = user_input[CONF_REGNR].upper().replace(" ", "")
+            name = (user_input.get(CONF_NAME) or "").strip()
+            entry = self._get_entry()
+
+            if not re.fullmatch(REGNR_PATTERN, regnr):
+                errors[CONF_REGNR] = "invalid_regnr"
+            elif any(sub.unique_id == regnr for sub in entry.subentries.values()):
+                return self.async_abort(reason="already_configured")
+            else:
+                api = VegvesenApi(
+                    async_get_clientsession(self.hass), entry.data[CONF_API_KEY]
+                )
+                try:
+                    await api.async_lookup(regnr)
+                except VegvesenNotFoundError:
+                    errors[CONF_REGNR] = "not_found"
+                except VegvesenAuthError:
+                    errors["base"] = "invalid_auth"
+                except VegvesenConnectionError:
+                    errors["base"] = "cannot_connect"
+                except VegvesenApiError:
+                    errors["base"] = "unknown"
+
+            if not errors:
+                data = {CONF_REGNR: regnr}
+                if name:
+                    data[CONF_NAME] = name
+                return self.async_create_entry(
+                    title=name or format_regnr(regnr),
+                    data=data,
+                    unique_id=regnr,
+                )
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(VEHICLE_SCHEMA, user_input),
+            errors=errors,
+        )

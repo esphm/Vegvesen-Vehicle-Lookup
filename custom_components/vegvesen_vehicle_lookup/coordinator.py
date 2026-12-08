@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
@@ -29,7 +30,12 @@ MAX_RAW_JSON_SIZE = 16384  # 16 KB
 
 
 class VegvesenCoordinator(DataUpdateCoordinator[dict]):
-    """Coordinator that fetches vehicle data on demand (no polling)."""
+    """Coordinator that fetches vehicle data.
+
+    The entry's own coordinator (driven by the text entity, button and action)
+    has no regnr and no polling. Each vehicle subentry gets its own coordinator
+    with a fixed regnr and a polling interval.
+    """
 
     config_entry: ConfigEntry
 
@@ -38,18 +44,20 @@ class VegvesenCoordinator(DataUpdateCoordinator[dict]):
         hass: HomeAssistant,
         api: VegvesenApi,
         entry: ConfigEntry,
+        regnr: str | None = None,
+        update_interval: timedelta | None = None,
     ) -> None:
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
-            name=DOMAIN,
-            update_interval=None,  # manual refresh only
+            name=f"{DOMAIN}_{regnr}" if regnr else DOMAIN,
+            update_interval=update_interval,  # None = manual refresh only
         )
         self.api = api
 
         # Runtime state
-        self.regnr: str | None = None
+        self.regnr: str | None = regnr
         self.last_status: str = "idle"
         self.last_updated_ts: str | None = None
         self.raw_json: str | None = None

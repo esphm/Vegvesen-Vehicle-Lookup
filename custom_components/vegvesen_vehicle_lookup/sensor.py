@@ -8,6 +8,7 @@ from typing import Any
 
 import homeassistant.util.dt as dt_util
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import MAX_LENGTH_STATE_STATE, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -20,7 +21,12 @@ from .const import (
     safe_get,
 )
 from .coordinator import VegvesenCoordinator
-from .entity import build_device_info
+from .entity import (
+    build_device_info,
+    build_vehicle_device_info,
+    lookup_device_enabled,
+    vehicle_unique_prefix,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,20 +37,34 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up sensor entities."""
-    coordinator = entry.runtime_data.coordinator
+    # The entry's own manual lookup device (text entity + button + action)
+    if lookup_device_enabled(entry):
+        async_add_entities(_build_sensors(entry.runtime_data.coordinator, entry))
 
-    entities: list[SensorEntity] = []
+    # One device with the same sensors per vehicle subentry
+    for subentry_id, coordinator in entry.runtime_data.vehicles.items():
+        subentry = entry.subentries[subentry_id]
+        async_add_entities(
+            _build_sensors(coordinator, entry, subentry),
+            config_subentry_id=subentry_id,
+        )
 
-    # Vehicle attribute sensors
-    for attr_key, attr_def in SUPPORTED_ATTRIBUTES.items():
-        entities.append(VegvesenAttributeSensor(coordinator, entry, attr_key, attr_def))
 
+def _build_sensors(
+    coordinator: VegvesenCoordinator,
+    entry: VegvesenConfigEntry,
+    subentry: ConfigSubentry | None = None,
+) -> list[SensorEntity]:
+    """Build the attribute and diagnostic sensors for one device."""
+    entities: list[SensorEntity] = [
+        VegvesenAttributeSensor(coordinator, entry, attr_key, attr_def, subentry)
+        for attr_key, attr_def in SUPPORTED_ATTRIBUTES.items()
+    ]
     # Diagnostic sensors (always created)
-    entities.append(VegvesenLastStatusSensor(coordinator, entry))
-    entities.append(VegvesenLastUpdatedSensor(coordinator, entry))
-    entities.append(VegvesenRawResponseSensor(coordinator, entry))
-
-    async_add_entities(entities)
+    entities.append(VegvesenLastStatusSensor(coordinator, entry, subentry))
+    entities.append(VegvesenLastUpdatedSensor(coordinator, entry, subentry))
+    entities.append(VegvesenRawResponseSensor(coordinator, entry, subentry))
+    return entities
 
 
 # ---------------------------------------------------------------------------
@@ -61,10 +81,17 @@ class _VegvesenSensorBase(CoordinatorEntity[VegvesenCoordinator], SensorEntity):
         self,
         coordinator: VegvesenCoordinator,
         entry: VegvesenConfigEntry,
+        subentry: ConfigSubentry | None = None,
     ) -> None:
         super().__init__(coordinator)
         self._entry = entry
-        self._attr_device_info = build_device_info(entry.entry_id)
+        if subentry is None:
+            # Keep the original unique IDs for the entry's own device
+            self._unique_prefix = entry.entry_id
+            self._attr_device_info = build_device_info(entry.entry_id)
+        else:
+            self._unique_prefix = vehicle_unique_prefix(entry, subentry)
+            self._attr_device_info = build_vehicle_device_info(entry, subentry)
 
 
 # ---------------------------------------------------------------------------
@@ -81,11 +108,12 @@ class VegvesenAttributeSensor(_VegvesenSensorBase):
         entry: VegvesenConfigEntry,
         attr_key: str,
         attr_def: AttributeDefinition,
+        subentry: ConfigSubentry | None = None,
     ) -> None:
-        super().__init__(coordinator, entry)
+        super().__init__(coordinator, entry, subentry)
         self._attr_key = attr_key
         self._attr_def = attr_def
-        self._attr_unique_id = f"{entry.entry_id}_{attr_key}"
+        self._attr_unique_id = f"{self._unique_prefix}_{attr_key}"
         self._attr_name = attr_def.name
         self._attr_icon = attr_def.icon
         self._attr_entity_registry_enabled_default = attr_def.enabled_default
@@ -121,9 +149,10 @@ class VegvesenLastStatusSensor(_VegvesenSensorBase):
         self,
         coordinator: VegvesenCoordinator,
         entry: VegvesenConfigEntry,
+        subentry: ConfigSubentry | None = None,
     ) -> None:
-        super().__init__(coordinator, entry)
-        self._attr_unique_id = f"{entry.entry_id}_last_status"
+        super().__init__(coordinator, entry, subentry)
+        self._attr_unique_id = f"{self._unique_prefix}_last_status"
 
     @property
     def native_value(self) -> str:
@@ -152,9 +181,10 @@ class VegvesenLastUpdatedSensor(_VegvesenSensorBase):
         self,
         coordinator: VegvesenCoordinator,
         entry: VegvesenConfigEntry,
+        subentry: ConfigSubentry | None = None,
     ) -> None:
-        super().__init__(coordinator, entry)
-        self._attr_unique_id = f"{entry.entry_id}_last_updated"
+        super().__init__(coordinator, entry, subentry)
+        self._attr_unique_id = f"{self._unique_prefix}_last_updated"
 
     @property
     def native_value(self) -> datetime | None:
@@ -191,9 +221,10 @@ class VegvesenRawResponseSensor(_VegvesenSensorBase):
         self,
         coordinator: VegvesenCoordinator,
         entry: VegvesenConfigEntry,
+        subentry: ConfigSubentry | None = None,
     ) -> None:
-        super().__init__(coordinator, entry)
-        self._attr_unique_id = f"{entry.entry_id}_raw_response"
+        super().__init__(coordinator, entry, subentry)
+        self._attr_unique_id = f"{self._unique_prefix}_raw_response"
 
     @property
     def native_value(self) -> str:

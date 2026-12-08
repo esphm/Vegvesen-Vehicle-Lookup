@@ -14,7 +14,8 @@ Enter a registration number → get 106 vehicle attributes as sensor entities.
 
 - **106 vehicle attributes** — make, model, fuel type, engine specs, weights, dimensions, CO₂/WLTP/NEDC emissions, noise levels, inspection dates, and more
 - **24 sensors enabled by default** — enable any of the remaining 82 from the HA entity UI
-- **On-demand only** — no polling; lookups trigger on text input change, button press, action call, or HA restart
+- **Track several vehicles** — add each vehicle as its own device that refreshes automatically (default every 24 hours)
+- **On-demand lookups** — the registration-number text entity looks up on text change, button press, action call, or HA restart
 - **Smart debounce** — configurable delay with fallback timeout for rapid edits
 - **Diagnostic sensors** — lookup status, timestamp, and raw JSON response
 
@@ -78,13 +79,31 @@ Copy `custom_components/vegvesen_vehicle_lookup/` to your HA `config/custom_comp
 
 1. **Settings** → **Devices & Services** → **Add Integration** → search **Vegvesen Vehicle Lookup**
 2. Enter your Statens vegvesen API key ([apply here](https://www.vegvesen.no/dinside/data-og-api-er/tilgang-til-api-for-kjoretoyopplysninger/vis))
-3. Optionally configure debounce timing under **Configure**:
+3. Optionally adjust these options under **Configure**:
    - `debounce_seconds` (default `15`) — delay before lookup after text change
    - `fallback_lookup_seconds` (default `60`) — max wait during rapid edits
+   - `vehicle_update_hours` (default `24`) — how often tracked vehicles are looked up again
+   - `lookup_device` — show the manual lookup device (text entity, button and sensors below).
+     By default it is shown only while no vehicles are added.
+
+### Track your own vehicles
+
+Open the integration and select **Add vehicle** for each vehicle you want to keep
+an eye on. Enter the registration number and an optional name (for example
+"Car"). Each vehicle gets its own device with the same sensors as below, plus a
+**Lookup Now** button, and is looked up again automatically every
+`vehicle_update_hours`. Use them in automations and dashboards, for example
+`sensor.car_next_inspection_date` for the EU inspection deadline. Delete the
+vehicle from the integration page to remove its device. Once a vehicle is added,
+the manual lookup device below is removed unless you turn on `lookup_device`.
 
 ---
 
 ## 🔍 Usage
+
+Vehicles you have added are looked up automatically (see above). For one-off
+lookups, use the manual lookup device (shown while no vehicles are added, or
+when `lookup_device` is on):
 
 1. Set the **Vehicle Registration Number** text entity to a registration number
 2. Wait for the debounce timer, or press **Lookup Now**
@@ -99,7 +118,9 @@ data:
 ```
 
 Omit `regnr` to use the currently entered registration number. An invalid or
-missing registration number raises an error in the UI or automation trace.
+missing registration number raises an error in the UI or automation trace. The
+action uses the manual lookup device, so it raises an error while that device is
+turned off.
 
 ### Automation example
 
@@ -126,6 +147,9 @@ actions:
 | Last Lookup Status | `sensor` | 🔧 Diagnostic — success / not_found / error |
 | Last Updated | `sensor` | 🔧 Diagnostic — timestamp of last lookup |
 | Raw Response | `sensor` | 🔧 Diagnostic — raw JSON (disabled by default, not stored in history) |
+
+Each tracked vehicle has the same sensors and a **Lookup Now** button on its own
+device (no text entity).
 
 ---
 
