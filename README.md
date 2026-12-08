@@ -79,7 +79,7 @@ Copy `custom_components/vegvesen_vehicle_lookup/` to your HA `config/custom_comp
 
 1. **Settings** → **Devices & Services** → **Add Integration** → search **Vegvesen Vehicle Lookup**
 2. Enter your Statens vegvesen API key ([apply here](https://www.vegvesen.no/dinside/data-og-api-er/tilgang-til-api-for-kjoretoyopplysninger/vis))
-3. Optionally configure debounce timing under **Configure**:
+3. Optionally adjust these options under **Configure**:
    - `debounce_seconds` (default `15`) — delay before lookup after text change
    - `fallback_lookup_seconds` (default `60`) — max wait during rapid edits
    - `vehicle_update_hours` (default `24`) — how often tracked vehicles are looked up again
@@ -101,6 +101,10 @@ the manual lookup device below is removed unless you turn on `lookup_device`.
 
 ## 🔍 Usage
 
+Vehicles you have added are looked up automatically (see above). For one-off
+lookups, use the manual lookup device (shown while no vehicles are added, or
+when `lookup_device` is on):
+
 1. Set the **Vehicle Registration Number** text entity to a registration number
 2. Wait for the debounce timer, or press **Lookup Now**
 3. Sensor entities populate with vehicle data
@@ -114,7 +118,9 @@ data:
 ```
 
 Omit `regnr` to use the currently entered registration number. An invalid or
-missing registration number raises an error in the UI or automation trace.
+missing registration number raises an error in the UI or automation trace. The
+action uses the manual lookup device, so it raises an error while that device is
+turned off.
 
 ### Automation example
 
